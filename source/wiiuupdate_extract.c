@@ -74,11 +74,11 @@ static int safe_relative(const char *rel)
     return 1;
 }
 
-/* mkdir -p for every folder above `path`. */
-static int make_parents(char *path)
+/* mkdir -p for every folder above `path` that lies below `base` (app_dir itself
+ * exists; mkdir on mount points like "/vol" fails on the Wii U). */
+static int make_parents(char *path, size_t base)
 {
-    char *start = strchr(path, ':');
-    start = start ? start + 2 : path + 1; /* skip "sd:/" or the leading "/" */
+    char *start = path + base + 1;
     for (char *p = start; *p; p++) {
         if (*p != '/') continue;
         *p = 0;
@@ -199,8 +199,8 @@ int wiiuupdate_extract(const char *zip_path, const char *app_dir, const char *ex
             snprintf(err, err_len, "path too long");
             goto out;
         }
-        if (make_parents(tmp) < 0 || !(w.f = fopen(tmp, "wb"))) {
-            snprintf(err, err_len, "cannot write to %s", app_dir);
+        if (make_parents(tmp, strlen(app_dir)) < 0 || !(w.f = fopen(tmp, "wb"))) {
+            snprintf(err, err_len, "cannot write to %s (%s)", tmp, strerror(errno));
             goto out;
         }
         written = 1;
