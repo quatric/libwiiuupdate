@@ -109,6 +109,8 @@ read `/vol/content` any more; exit as soon as the popup says it is done.
 
 The check and install threads run below the app's main thread (priority 24) so they never take time from a frame loop.
 * `WIIUUPDATE_Latest()`, `WIIUUPDATE_Current()`, `WIIUUPDATE_Url()`, `WIIUUPDATE_CompareVersions(a, b)`.
+* `WIIUUPDATE_Get(url, accept, path, &data, &len, max, progress, ctx)`: a plain HTTPS GET for the app's own downloads, to a file or into memory. Requests run one at a time, so it waits while the check downloads.
+* `WIIUUPDATE_SetUserAgent(ua)`: the User-Agent every request sends, such as `"MyApp/1.2 ( https://github.com/me/MyApp )"`, for services that ask for one (MusicBrainz does).
 * `WIIUUPDATE_InstallDir()`: the folder the update went to.
 
 ### Using it from an app

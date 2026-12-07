@@ -3,6 +3,7 @@
  * have to fit in memory. */
 #define _GNU_SOURCE
 #include <stdio.h>
+#include <pthread.h>
 #include <stdlib.h>
 #include <string.h>
 #include <strings.h>
@@ -72,6 +73,16 @@ static int sock_recv(void *ctx, unsigned char *buf, size_t len)
     int ret = recv(c->fd, buf, len, 0);
     if (ret < 0 && (errno == EAGAIN || errno == EWOULDBLOCK)) return MBEDTLS_ERR_SSL_WANT_READ;
     return ret < 0 ? MBEDTLS_ERR_SSL_INTERNAL_ERROR : ret;
+}
+
+/* The TLS state above is shared, so one request runs at a time (the update check's thread, the app's
+ * WIIUUPDATE_Get). */
+static pthread_mutex_t http_lock = PTHREAD_MUTEX_INITIALIZER;
+static char user_agent[128] = "libwiiuupdate/1.0";
+
+void WIIUUPDATE_SetUserAgent(const char *ua)
+{
+    snprintf(user_agent, sizeof user_agent, "%s", ua && *ua ? ua : "libwiiuupdate/1.0");
 }
 
 static int tls_init(void)
@@ -227,8 +238,20 @@ static int split_url(const char *url, char *host, size_t host_len, const char **
     return 0;
 }
 
+static int http_get_locked(const char *start_url, const char *accept, wiiuupdate_sink sink,
+                           void (*on_length)(void *, long long), void *ctx, volatile int *cancel);
+
 int wiiuupdate_http_get(const char *start_url, const char *accept, wiiuupdate_sink sink, void (*on_length)(void *, long long),
                        void *ctx, volatile int *cancel)
+{
+    pthread_mutex_lock(&http_lock);
+    int r = http_get_locked(start_url, accept, sink, on_length, ctx, cancel);
+    pthread_mutex_unlock(&http_lock);
+    return r;
+}
+
+static int http_get_locked(const char *start_url, const char *accept, wiiuupdate_sink sink,
+                           void (*on_length)(void *, long long), void *ctx, volatile int *cancel)
 {
     char *url = malloc(URL_MAX), *line = malloc(URL_MAX), *location = malloc(URL_MAX);
     conn_t *c = malloc(sizeof *c);
@@ -251,11 +274,11 @@ int wiiuupdate_http_get(const char *start_url, const char *accept, wiiuupdate_si
         int req = snprintf(line, URL_MAX,
                            "GET %s HTTP/1.1\r\n"
                            "Host: %s\r\n"
-                           "User-Agent: libwiiuupdate/1.0\r\n"
+                           "User-Agent: %s\r\n"
                            "Accept: %s\r\n"
                            "Accept-Encoding: identity\r\n"
                            "Connection: close\r\n\r\n",
-                           path, host, accept ? accept : "*/*");
+                           path, host, user_agent, accept ? accept : "*/*");
         int status = 0, chunked = 0;
         long long length = -1;
         location[0] = 0;

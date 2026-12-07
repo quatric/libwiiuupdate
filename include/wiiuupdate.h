@@ -134,6 +134,21 @@ typedef struct {
 } wiiuupdate_popup;
 int WIIUUPDATE_Popup(uint32_t buttons_down, wiiuupdate_popup *popup);
 
+/* A plain HTTPS GET for the app's own downloads, following redirects, with the library's certificates.
+ * Blocking (requests run one at a time, so it waits while the update check downloads); the network must
+ * be up. The body goes to the file `path` when it is set (deleted again on failure), else to *data:
+ * malloc'd, NUL-terminated, at most `max` bytes (free it), its length in *len (may be NULL). progress
+ * (may be NULL) gets the bytes so far and the total (-1 when unknown); a nonzero return stops the
+ * transfer. Returns 0 when the whole body of a 200 reply arrived, else -1. */
+int WIIUUPDATE_Get(const char *url, const char *accept, const char *path, char **data, size_t *len, size_t max,
+                   int (*progress)(void *ctx, long long done, long long total), void *ctx);
+
+/* The User-Agent every request sends, e.g. "MyApp/1.2 ( https://github.com/me/MyApp )": some services,
+ * MusicBrainz among them, ask for the app's name and a contact. NULL or "" goes back to
+ * "libwiiuupdate/1.0". */
+void WIIUUPDATE_SetUserAgent(const char *user_agent);
+
+
 /* Compare two version strings numerically ("v1.10" > "1.9.2"). Leading text
  * before the first digit is skipped. Returns <0, 0 or >0. */
 int WIIUUPDATE_CompareVersions(const char *a, const char *b);
