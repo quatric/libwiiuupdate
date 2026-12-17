@@ -33,22 +33,22 @@ extern "C" {
 #endif
 
 typedef enum {
-    WIIUUPDATE_IDLE = 0,     /* WIIUUPDATE_Start not called yet */
-    WIIUUPDATE_CHECKING,     /* thread running */
-    WIIUUPDATE_UP_TO_DATE,   /* no release newer than the running version */
-    WIIUUPDATE_AVAILABLE,    /* WIIUUPDATE_Latest() is newer */
-    WIIUUPDATE_FAILED,       /* no network, TLS or HTTP error, bad reply */
-    WIIUUPDATE_CANCELLED,    /* WIIUUPDATE_Cancel was called */
-    WIIUUPDATE_UPDATED,      /* only from WIIUUPDATE_CheckConsole: the update was
-                                installed; exit to the Wii U Menu */
+    WIIUUPDATE_IDLE = 0,   /* WIIUUPDATE_Start not called yet */
+    WIIUUPDATE_CHECKING,   /* thread running */
+    WIIUUPDATE_UP_TO_DATE, /* no release newer than the running version */
+    WIIUUPDATE_AVAILABLE,  /* WIIUUPDATE_Latest() is newer */
+    WIIUUPDATE_FAILED,     /* no network, TLS or HTTP error, bad reply */
+    WIIUUPDATE_CANCELLED,  /* WIIUUPDATE_Cancel was called */
+    WIIUUPDATE_UPDATED,    /* only from WIIUUPDATE_CheckConsole: the update was
+                              installed; exit to the Wii U Menu */
 } wiiuupdate_state;
 
 typedef enum {
     WIIUUPDATE_INSTALL_IDLE = 0,
     WIIUUPDATE_INSTALL_DOWNLOADING,
     WIIUUPDATE_INSTALL_EXTRACTING,
-    WIIUUPDATE_INSTALL_DONE,     /* new files are in place */
-    WIIUUPDATE_INSTALL_FAILED,   /* see WIIUUPDATE_InstallError(); the old copy is untouched */
+    WIIUUPDATE_INSTALL_DONE,   /* new files are in place */
+    WIIUUPDATE_INSTALL_FAILED, /* see WIIUUPDATE_InstallError(); the old copy is untouched */
 } wiiuupdate_install_state;
 
 /* Start a background check of github.com/<owner>/<repo>/releases against
@@ -126,11 +126,11 @@ void WIIUUPDATE_SetQuitCheck(int (*should_quit)(void));
  * the user pressed A: leave the app the way it normally exits. */
 enum { WIIUUPDATE_POPUP_CLOSED = 0, WIIUUPDATE_POPUP_OPEN, WIIUUPDATE_POPUP_EXIT };
 typedef struct {
-    const char *title;   /* "Update available", "Updating...", "Updated", "Update failed" */
-    char text[160];      /* e.g. "Version v1.3.0 is available (you have v1.2.0)." */
-    const char *detail;  /* a second line (the releases URL) or "" */
-    const char *hint;    /* buttons, e.g. "A: Update now    B: Later", or "" */
-    int progress;        /* 0-100 while updating (draw a bar), else -1 */
+    const char *title;  /* "Update available", "Updating...", "Updated", "Update failed" */
+    char text[160];     /* e.g. "Version v1.3.0 is available (you have v1.2.0)." */
+    const char *detail; /* a second line (the releases URL) or "" */
+    const char *hint;   /* buttons, e.g. "A: Update now    B: Later", or "" */
+    int progress;       /* 0-100 while updating (draw a bar), else -1 */
 } wiiuupdate_popup;
 int WIIUUPDATE_Popup(uint32_t buttons_down, wiiuupdate_popup *popup);
 

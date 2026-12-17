@@ -11,7 +11,7 @@
 #include <mbedtls/platform_time.h>
 #include "wiiuupdate_internal.h"
 
-#define STACK_SIZE (128 * 1024)
+#define STACK_SIZE      (128 * 1024)
 
 /* Cafe OS priorities run 0 (first) to 31 and apps start their main thread at
  * 16: below it, the check only runs while the app is idle or waiting for vsync. */
@@ -47,10 +47,19 @@ int wiiuupdate_sys_thread(void *(*fn)(void *))
     return ret;
 }
 
-unsigned long long wiiuupdate_sys_ms(void) { return (unsigned long long)OSTicksToMilliseconds(OSGetTime()); }
-void wiiuupdate_sys_sleep_ms(int ms) { usleep(ms * 1000); }
+unsigned long long wiiuupdate_sys_ms(void)
+{
+    return (unsigned long long)OSTicksToMilliseconds(OSGetTime());
+}
+void wiiuupdate_sys_sleep_ms(int ms)
+{
+    usleep(ms * 1000);
+}
 
-mbedtls_ms_time_t mbedtls_ms_time(void) { return (mbedtls_ms_time_t)wiiuupdate_sys_ms(); }
+mbedtls_ms_time_t mbedtls_ms_time(void)
+{
+    return (mbedtls_ms_time_t)wiiuupdate_sys_ms();
+}
 
 int wiiuupdate_sys_net_up(volatile int *cancel)
 {
@@ -78,7 +87,8 @@ int wiiuupdate_sys_entropy(void *data, unsigned char *out, size_t len, size_t *o
         uint32_t acc = 0;
         for (int k = 0; k < 16; k++) {
             uint64_t t0 = (uint64_t)OSGetTime();
-            for (int n = 0; n < (int)(t0 & 31) + 8; n++) scratch[(t0 + n * 37) & 255] += (uint32_t)t0 ^ n;
+            for (int n = 0; n < (int)(t0 & 31) + 8; n++)
+                scratch[(t0 + n * 37) & 255] += (uint32_t)t0 ^ n;
             uint64_t t1 = (uint64_t)OSGetTime();
             acc = (acc << 3 | acc >> 29) ^ (uint32_t)(t1 - t0) ^ (uint32_t)t1;
         }
@@ -119,4 +129,7 @@ int wiiuupdate_sys_release_file(const char *path)
     return unmount && unmount() == 0 ? 0 : -1;
 }
 
-const char *wiiuupdate_sys_sd_root(void) { return "fs:/vol/external01/"; }
+const char *wiiuupdate_sys_sd_root(void)
+{
+    return "fs:/vol/external01/";
+}

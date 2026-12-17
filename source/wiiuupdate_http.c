@@ -21,9 +21,9 @@
 #include "wiiuupdate_internal.h"
 #include "wiiuupdate_certs.h"
 
-#define TIMEOUT_MS     15000
-#define MAX_REDIRECTS  5
-#define URL_MAX        2048
+#define TIMEOUT_MS    15000
+#define MAX_REDIRECTS 5
+#define URL_MAX       2048
 
 /* ── Connection ──────────────────────────────────────────────────────────── */
 
@@ -49,7 +49,7 @@ static int wait_fd(conn_t *c, int events)
     for (int waited = 0; waited < TIMEOUT_MS; waited += 250) {
         if (!*c->cancel && wiiuupdate_should_quit()) *c->cancel = 1; /* HOME: stop at once */
         if (*c->cancel) return -1;
-        struct pollfd p = { .fd = c->fd, .events = events, .revents = 0 };
+        struct pollfd p = {.fd = c->fd, .events = events, .revents = 0};
         int ret = poll(&p, 1, 250);
         if (ret < 0) return -1;
         if (ret > 0) return 0;
@@ -241,8 +241,8 @@ static int split_url(const char *url, char *host, size_t host_len, const char **
 static int http_get_locked(const char *start_url, const char *accept, wiiuupdate_sink sink,
                            void (*on_length)(void *, long long), void *ctx, volatile int *cancel);
 
-int wiiuupdate_http_get(const char *start_url, const char *accept, wiiuupdate_sink sink, void (*on_length)(void *, long long),
-                       void *ctx, volatile int *cancel)
+int wiiuupdate_http_get(const char *start_url, const char *accept, wiiuupdate_sink sink,
+                        void (*on_length)(void *, long long), void *ctx, volatile int *cancel)
 {
     pthread_mutex_lock(&http_lock);
     int r = http_get_locked(start_url, accept, sink, on_length, ctx, cancel);
@@ -290,13 +290,19 @@ static int http_get_locked(const char *start_url, const char *accept, wiiuupdate
         int bad = 0;
         for (;;) {
             int n = conn_line(c, line, URL_MAX);
-            if (n < 0) { bad = 1; break; }
+            if (n < 0) {
+                bad = 1;
+                break;
+            }
             if (n == 0) break;
-            if (!strncasecmp(line, "content-length:", 15)) length = strtoll(line + 15, NULL, 10);
-            else if (!strncasecmp(line, "transfer-encoding:", 18) && strcasestr(line + 18, "chunked")) chunked = 1;
+            if (!strncasecmp(line, "content-length:", 15))
+                length = strtoll(line + 15, NULL, 10);
+            else if (!strncasecmp(line, "transfer-encoding:", 18) && strcasestr(line + 18, "chunked"))
+                chunked = 1;
             else if (!strncasecmp(line, "location:", 9)) {
                 const char *v = line + 9;
-                while (*v == ' ') v++;
+                while (*v == ' ')
+                    v++;
                 snprintf(location, URL_MAX, "%s", v);
             }
         }
@@ -324,10 +330,16 @@ static int http_get_locked(const char *start_url, const char *accept, wiiuupdate
             if (on_length) on_length(ctx, -1);
             result = 0;
             for (;;) {
-                if (conn_line(c, line, URL_MAX) < 0) { result = -1; break; }
+                if (conn_line(c, line, URL_MAX) < 0) {
+                    result = -1;
+                    break;
+                }
                 long long size = strtoll(line, NULL, 16);
                 if (size <= 0) break;
-                if (conn_body(c, size, sink, ctx) < 0 || conn_line(c, line, URL_MAX) < 0) { result = -1; break; }
+                if (conn_body(c, size, sink, ctx) < 0 || conn_line(c, line, URL_MAX) < 0) {
+                    result = -1;
+                    break;
+                }
             }
         } else {
             if (on_length) on_length(ctx, length);

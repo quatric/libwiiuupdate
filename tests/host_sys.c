@@ -34,11 +34,20 @@ unsigned long long wiiuupdate_sys_ms(void)
     return (unsigned long long)ts.tv_sec * 1000 + ts.tv_nsec / 1000000;
 }
 
-void wiiuupdate_sys_sleep_ms(int ms) { usleep(ms * 1000); }
+void wiiuupdate_sys_sleep_ms(int ms)
+{
+    usleep(ms * 1000);
+}
 
-mbedtls_ms_time_t mbedtls_ms_time(void) { return (mbedtls_ms_time_t)wiiuupdate_sys_ms(); }
+mbedtls_ms_time_t mbedtls_ms_time(void)
+{
+    return (mbedtls_ms_time_t)wiiuupdate_sys_ms();
+}
 
-int wiiuupdate_sys_net_up(volatile int *cancel) { return *cancel ? -1 : 0; }
+int wiiuupdate_sys_net_up(volatile int *cancel)
+{
+    return *cancel ? -1 : 0;
+}
 void wiiuupdate_sys_net_down(void) {}
 
 int wiiuupdate_sys_entropy(void *data, unsigned char *out, size_t len, size_t *olen)
@@ -58,7 +67,14 @@ void wiiuupdate_sys_app_path(char *out, size_t len)
     snprintf(out, len, "%s", p ? p : "");
 }
 
-int wiiuupdate_sys_release_file(const char *path) { (void)path; return -1; }
+int wiiuupdate_sys_release_file(const char *path)
+{
+    (void)path;
+    return -1;
+}
 
 /* Desktop stand-in for the SD card: build/sd. */
-const char *wiiuupdate_sys_sd_root(void) { return "build/sd/"; }
+const char *wiiuupdate_sys_sd_root(void)
+{
+    return "build/sd/";
+}
