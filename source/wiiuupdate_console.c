@@ -6,9 +6,9 @@
 #include <whb/log_console.h>
 #include "wiiuupdate_internal.h"
 
-#define CHECK_LIMIT_MS  20000
-#define NOTICE_MS       20000
-#define FRAME_MS        16
+#define CHECK_LIMIT_MS 20000
+#define NOTICE_MS      20000
+#define FRAME_MS       16
 
 /* The GamePad's A and B (apps with their own input library should pass a
  * wrapper around it as buttons_down). */
@@ -51,7 +51,8 @@ static wiiuupdate_state install_console(uint32_t (*buttons_down)(void))
     }
     wiiuupdate_install_state ist;
     int shown = -1;
-    while ((ist = WIIUUPDATE_InstallState()) == WIIUUPDATE_INSTALL_DOWNLOADING || ist == WIIUUPDATE_INSTALL_EXTRACTING) {
+    while ((ist = WIIUUPDATE_InstallState()) == WIIUUPDATE_INSTALL_DOWNLOADING ||
+           ist == WIIUUPDATE_INSTALL_EXTRACTING) {
         frame();
         int pct = WIIUUPDATE_Progress();
         if (pct / 10 != shown) { /* the log console is line based: one line per ten percent */
@@ -108,8 +109,10 @@ wiiuupdate_state WIIUUPDATE_CheckConsole(const char *owner, const char *repo, co
         WIIUUPDATE_TakeNotice();
         int can = WIIUUPDATE_CanInstall();
         WHBLogPrint(WIIUUPDATE_Message());
-        if (can) WHBLogPrint("A: Update now    B: Later");
-        else WHBLogPrintf("Download it from %s. Press A to continue.", WIIUUPDATE_Url());
+        if (can)
+            WHBLogPrint("A: Update now    B: Later");
+        else
+            WHBLogPrintf("Download it from %s. Press A to continue.", WIIUUPDATE_Url());
         WHBLogConsoleDraw();
         uint32_t pressed = 0;
         start = wiiuupdate_sys_ms();

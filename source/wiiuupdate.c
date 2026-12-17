@@ -7,7 +7,7 @@
 #include <sys/stat.h>
 #include "wiiuupdate_internal.h"
 
-#define MAX_BODY    (512 * 1024)
+#define MAX_BODY       (512 * 1024)
 #define DOWNLOAD_SHARE 80 /* percent of the progress bar spent downloading */
 
 static volatile wiiuupdate_state state = WIIUUPDATE_IDLE;
@@ -51,14 +51,15 @@ static void *check_thread(void *arg)
     (void)arg;
     wiiuupdate_state result = WIIUUPDATE_FAILED;
     char tag[sizeof latest];
-    membuf_t body = { malloc(MAX_BODY + 1), 0 };
+    membuf_t body = {malloc(MAX_BODY + 1), 0};
 
     if (body.data && wiiuupdate_sys_net_up(&cancelled) == 0 && !cancelled) {
         char api[256];
         snprintf(api, sizeof api, "https://api.github.com/repos/%s/%s/releases?per_page=10", owner, repo);
         if (wiiuupdate_http_get(api, "application/vnd.github+json", mem_sink, NULL, &body, &cancelled) == 0) {
             body.data[body.len] = 0;
-            if (wiiuupdate_newest_tag(body.data, tag, sizeof tag) == 0 && WIIUUPDATE_CompareVersions(tag, current) > 0) {
+            if (wiiuupdate_newest_tag(body.data, tag, sizeof tag) == 0 &&
+                WIIUUPDATE_CompareVersions(tag, current) > 0) {
                 snprintf(latest, sizeof latest, "%s", tag);
                 snprintf(message, sizeof message, "Version %s is available (you have %s%s).", latest,
                          isdigit((unsigned char)current[0]) ? "v" : "", current);
@@ -110,7 +111,10 @@ static int file_sink(void *ctx, const unsigned char *data, size_t len)
     return 0;
 }
 
-static void on_length(void *ctx, long long len) { ((download_t *)ctx)->total = len; }
+static void on_length(void *ctx, long long len)
+{
+    ((download_t *)ctx)->total = len;
+}
 
 static void on_extract(void *ctx, unsigned long long done, unsigned long long total)
 {
@@ -169,7 +173,7 @@ static int install(void)
 
     int is_zip = has_ext(asset, ".zip");
     snprintf(tmp, 320, "%s/wiiuupdate-download.tmp", root);
-    download_t d = { fopen(tmp, "wb"), -1, 0 };
+    download_t d = {fopen(tmp, "wb"), -1, 0};
     if (!d.f) {
         free(tmp);
         return fail("cannot write to the SD card");
@@ -201,8 +205,10 @@ static int install(void)
         const char *ext = has_ext(asset, ".wuhb") ? ".wuhb" : ".rpx";
         char target[512];
         mkdir(install_dir, 0777);
-        if (exe[0] && has_ext(exe, ext)) snprintf(target, sizeof target, "%s/%s", install_dir, exe);
-        else snprintf(target, sizeof target, "%s/%s%s", install_dir, repo, ext);
+        if (exe[0] && has_ext(exe, ext))
+            snprintf(target, sizeof target, "%s/%s", install_dir, exe);
+        else
+            snprintf(target, sizeof target, "%s/%s%s", install_dir, repo, ext);
         if (wiiuupdate_replace(tmp, target) != 0) {
             fail("could not replace the app");
             goto out;
@@ -236,13 +242,20 @@ void WIIUUPDATE_SetAppPath(const char *path)
     if (!path || !strchr(path, '/') || path[strlen(path) - 1] == '/') return;
     /* Everything ends up as "fs:/vol/external01/..."; other devices are not ours to write. */
     const char *sd = wiiuupdate_sys_sd_root();
-    if (!strncmp(path, "fs:/vol/external01/", 19)) snprintf(app_path, sizeof app_path, "%s%s", sd, path + 19);
-    else if (!strncmp(path, "/vol/external01/", 16)) snprintf(app_path, sizeof app_path, "%s%s", sd, path + 16);
-    else if (!strncmp(path, "sd:/", 4)) snprintf(app_path, sizeof app_path, "%s%s", sd, path + 4);
-    else if (path[0] != '/' && !strchr(path, ':')) snprintf(app_path, sizeof app_path, "%s%s", sd, path);
+    if (!strncmp(path, "fs:/vol/external01/", 19))
+        snprintf(app_path, sizeof app_path, "%s%s", sd, path + 19);
+    else if (!strncmp(path, "/vol/external01/", 16))
+        snprintf(app_path, sizeof app_path, "%s%s", sd, path + 16);
+    else if (!strncmp(path, "sd:/", 4))
+        snprintf(app_path, sizeof app_path, "%s%s", sd, path + 4);
+    else if (path[0] != '/' && !strchr(path, ':'))
+        snprintf(app_path, sizeof app_path, "%s%s", sd, path);
 }
 
-int WIIUUPDATE_CanInstall(void) { return state == WIIUUPDATE_AVAILABLE && asset[0]; }
+int WIIUUPDATE_CanInstall(void)
+{
+    return state == WIIUUPDATE_AVAILABLE && asset[0];
+}
 
 int WIIUUPDATE_Install(void)
 {
@@ -261,14 +274,29 @@ int WIIUUPDATE_Install(void)
     return 0;
 }
 
-wiiuupdate_install_state WIIUUPDATE_InstallState(void) { return install_state; }
-int WIIUUPDATE_Progress(void) { return progress; }
-const char *WIIUUPDATE_InstallError(void) { return install_error; }
-const char *WIIUUPDATE_InstallDir(void) { return install_dir; }
+wiiuupdate_install_state WIIUUPDATE_InstallState(void)
+{
+    return install_state;
+}
+int WIIUUPDATE_Progress(void)
+{
+    return progress;
+}
+const char *WIIUUPDATE_InstallError(void)
+{
+    return install_error;
+}
+const char *WIIUUPDATE_InstallDir(void)
+{
+    return install_dir;
+}
 
 /* ── Shared ──────────────────────────────────────────────────────────────── */
 
-wiiuupdate_state WIIUUPDATE_State(void) { return state; }
+wiiuupdate_state WIIUUPDATE_State(void)
+{
+    return state;
+}
 
 wiiuupdate_state WIIUUPDATE_Wait(int timeout_ms)
 {
@@ -280,9 +308,15 @@ wiiuupdate_state WIIUUPDATE_Wait(int timeout_ms)
     return state;
 }
 
-void WIIUUPDATE_SetQuitCheck(int (*should_quit)(void)) { quit_check = should_quit; }
+void WIIUUPDATE_SetQuitCheck(int (*should_quit)(void))
+{
+    quit_check = should_quit;
+}
 
-int wiiuupdate_should_quit(void) { return quit_check && quit_check(); }
+int wiiuupdate_should_quit(void)
+{
+    return quit_check && quit_check();
+}
 
 void WIIUUPDATE_Shutdown(void)
 {
@@ -298,8 +332,7 @@ void WIIUUPDATE_Shutdown(void)
 void WIIUUPDATE_Cancel(void)
 {
     cancelled = 1;
-    if (install_state == WIIUUPDATE_INSTALL_IDLE &&
-        (state == WIIUUPDATE_CHECKING || state == WIIUUPDATE_AVAILABLE))
+    if (install_state == WIIUUPDATE_INSTALL_IDLE && (state == WIIUUPDATE_CHECKING || state == WIIUUPDATE_AVAILABLE))
         state = WIIUUPDATE_CANCELLED;
 }
 
@@ -310,10 +343,22 @@ int WIIUUPDATE_TakeNotice(void)
     return 1;
 }
 
-const char *WIIUUPDATE_Latest(void) { return latest; }
-const char *WIIUUPDATE_Current(void) { return current; }
-const char *WIIUUPDATE_Url(void) { return url; }
-const char *WIIUUPDATE_Message(void) { return message; }
+const char *WIIUUPDATE_Latest(void)
+{
+    return latest;
+}
+const char *WIIUUPDATE_Current(void)
+{
+    return current;
+}
+const char *WIIUUPDATE_Url(void)
+{
+    return url;
+}
+const char *WIIUUPDATE_Message(void)
+{
+    return message;
+}
 
 /* ---- WIIUUPDATE_Get ---- */
 
@@ -341,12 +386,15 @@ static int get_sink(void *ctx, const unsigned char *data, size_t len)
     return g->stop ? -1 : 0;
 }
 
-static void get_length(void *ctx, long long len) { ((get_t *)ctx)->total = len; }
+static void get_length(void *ctx, long long len)
+{
+    ((get_t *)ctx)->total = len;
+}
 
 int WIIUUPDATE_Get(const char *url, const char *accept, const char *path, char **data, size_t *len, size_t max,
                    int (*prog)(void *, long long, long long), void *ctx)
 {
-    get_t g = { NULL, NULL, 0, max, -1, prog, ctx, 0 };
+    get_t g = {NULL, NULL, 0, max, -1, prog, ctx, 0};
     if (path) {
         if (!(g.f = fopen(path, "wb"))) return -1;
     } else {

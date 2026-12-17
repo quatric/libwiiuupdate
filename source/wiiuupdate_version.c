@@ -9,8 +9,10 @@
 
 int WIIUUPDATE_CompareVersions(const char *a, const char *b)
 {
-    while (*a && !isdigit((unsigned char)*a)) a++;
-    while (*b && !isdigit((unsigned char)*b)) b++;
+    while (*a && !isdigit((unsigned char)*a))
+        a++;
+    while (*b && !isdigit((unsigned char)*b))
+        b++;
     while (*a || *b) {
         unsigned long x = strtoul(a, (char **)&a, 10);
         unsigned long y = strtoul(b, (char **)&b, 10);
@@ -37,9 +39,13 @@ int wiiuupdate_newest_tag(const char *json, char *out, size_t out_len)
     const char *p = json;
     out[0] = 0;
     while ((p = strstr(p, key))) {
-        if (p > json && p[-1] == '\\') { p++; continue; }
+        if (p > json && p[-1] == '\\') {
+            p++;
+            continue;
+        }
         p += sizeof key - 1;
-        while (*p == ' ') p++;
+        while (*p == ' ')
+            p++;
         if (*p++ != '"') continue;
         const char *end = strchr(p, '"');
         if (!end) break;
@@ -54,7 +60,8 @@ int wiiuupdate_newest_tag(const char *json, char *out, size_t out_len)
         int prerelease = 0;
         if (pre && (!next || pre < next)) {
             pre += 13;
-            while (*pre == ' ') pre++;
+            while (*pre == ' ')
+                pre++;
             prerelease = !strncmp(pre, "true", 4);
         }
         if (prerelease || !has_digit(tag)) continue;
@@ -68,7 +75,10 @@ static const char *find_key(const char *json, const char *p, const char *key)
 {
     size_t n = strlen(key);
     while ((p = strstr(p, key))) {
-        if (p > json && p[-1] == '\\') { p += n; continue; }
+        if (p > json && p[-1] == '\\') {
+            p += n;
+            continue;
+        }
         return p;
     }
     return NULL;
@@ -94,7 +104,8 @@ static int names_wii(const char *s, size_t len)
     for (size_t i = 0; i + 3 <= len; i++) {
         if (strncasecmp(s + i, "wii", 3)) continue;
         size_t j = i + 3;
-        while (j < len && (s[j] == '-' || s[j] == '_' || s[j] == ' ')) j++;
+        while (j < len && (s[j] == '-' || s[j] == '_' || s[j] == ' '))
+            j++;
         if (j >= len || (s[j] != 'u' && s[j] != 'U')) return 1;
     }
     return 0;
@@ -125,10 +136,14 @@ int wiiuupdate_release_asset(const char *json, const char *tag, char *out, size_
     out[0] = 0;
     while ((p = find_key(json, p, tag_key))) {
         p += sizeof tag_key - 1;
-        while (*p == ' ') p++;
+        while (*p == ' ')
+            p++;
         if (*p != '"') continue;
         size_t n = strlen(tag);
-        if (!strncmp(p + 1, tag, n) && p[1 + n] == '"') { start = p; break; }
+        if (!strncmp(p + 1, tag, n) && p[1 + n] == '"') {
+            start = p;
+            break;
+        }
     }
     if (!start) return -1;
     const char *end = find_key(json, start, tag_key);
@@ -137,18 +152,20 @@ int wiiuupdate_release_asset(const char *json, const char *tag, char *out, size_
     int best = 0;
     for (p = start; (p = find_key(json, p, url_key)) && p < end;) {
         p += sizeof url_key - 1;
-        while (*p == ' ') p++;
+        while (*p == ' ')
+            p++;
         if (*p++ != '"') continue;
         const char *q = strchr(p, '"');
         if (!q || q > end) break;
         size_t len = (size_t)(q - p);
         /* Judge by the file name only: owner and repo names say nothing about the console. */
         const char *name = p + len;
-        while (name > p && name[-1] != '/') name--;
+        while (name > p && name[-1] != '/')
+            name--;
         int score = asset_score(name, (size_t)(q - name));
         /* A release with several apps: only this app's files. */
-        if (wiiuupdate_asset_name && wiiuupdate_asset_name[0]
-            && !contains(name, (size_t)(q - name), wiiuupdate_asset_name))
+        if (wiiuupdate_asset_name && wiiuupdate_asset_name[0] &&
+            !contains(name, (size_t)(q - name), wiiuupdate_asset_name))
             score = 0;
         if (score > best && len < out_len) {
             memcpy(out, p, len);

@@ -9,7 +9,10 @@
 #include <whb/log_console.h>
 #include <wiiuupdate.h>
 
-static int should_quit(void) { return !WHBProcIsRunning(); }
+static int should_quit(void)
+{
+    return !WHBProcIsRunning();
+}
 
 #define OWNER   "quatric"
 #define REPO    "PictoChat-Client"
@@ -33,8 +36,8 @@ int main(void)
 
         if (!done && WIIUUPDATE_State() != last_state) {
             last_state = WIIUUPDATE_State();
-            static const char *names[] = { "idle", "checking", "up to date", "update available", "could not check",
-                                           "cancelled" };
+            static const char *names[] = {"idle",     "checking", "up to date", "update available", "could not check",
+                                          "cancelled"};
             WHBLogPrintf("check: %s", names[last_state]);
         }
         int st = WIIUUPDATE_Popup(down, &pop);
