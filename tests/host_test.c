@@ -142,6 +142,34 @@ int main(int argc, char **argv)
     system("mkdir -p build/sd/r && echo new > build/sd/r/new && echo old > build/sd/r/old");
     CHECK(wiiuupdate_replace("build/sd/r/new", "build/sd/r/old") == 0 && file_is("build/sd/r/old", "new\n"));
 
+    /* crash record -> Sentry envelope */
+    wiiuupdate_crash_record cr;
+    memset(&cr, 0, sizeof cr);
+    cr.magic = WIIUUPDATE_CRASH_MAGIC;
+    cr.size = sizeof cr;
+    snprintf(cr.app, sizeof cr.app, "MyApp");
+    snprintf(cr.version, sizeof cr.version, "1.2.3");
+    cr.exid = 2;
+    cr.pc = 0x02001234;
+    cr.nframes = 2;
+    cr.frames[0] = 0x02005000;
+    cr.frames[1] = 0x02006000;
+    cr.check = wiiuupdate_crash_check(&cr);
+    CHECK(wiiuupdate_crash_valid(&cr));
+    char env[4096];
+    int en = wiiuupdate_crash_envelope(&cr, env, sizeof env);
+    CHECK(en > 0 && strstr(env, "\"release\":\"MyApp@1.2.3\"") && strstr(env, "PowerPC exception at 0x02001234"));
+    CHECK(en > 0 && strstr(env, "\"model\":\"Wii U\"") && strstr(env, "\"instruction_addr\":\"0x02006000\""));
+    CHECK(en > 0 && strstr(env, "0x02006000") < strstr(env, "0x02005000")); /* oldest call first */
+    CHECK(wiiuupdate_crash_envelope(&cr, env, 100) == -1);
+    cr.gpr[3] ^= 1;
+    CHECK(!wiiuupdate_crash_valid(&cr) && wiiuupdate_crash_envelope(&cr, env, sizeof env) == -1);
+    char curl[300];
+    CHECK(wiiuupdate_crash_url("https://abc123@o1.ingest.us.sentry.io/42", curl, sizeof curl) == 0);
+    CHECK(strstr(curl, "https://o1.ingest.us.sentry.io/api/42/envelope/") && strstr(curl, "sentry_key=abc123"));
+    CHECK(wiiuupdate_crash_url("http://abc@h/1", curl, sizeof curl) == -1);
+    CHECK(wiiuupdate_crash_url("https://@h/1", curl, sizeof curl) == -1);
+
     if (argc > 1) {
         FILE *f = fopen(argv[1], "rb");
         static char buf[1 << 20];

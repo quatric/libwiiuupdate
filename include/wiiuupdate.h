@@ -165,6 +165,25 @@ int WIIUUPDATE_CompareVersions(const char *a, const char *b);
 wiiuupdate_state WIIUUPDATE_CheckConsole(const char *owner, const char *repo, const char *current_version,
                                          uint32_t (*buttons_down)(void));
 
+/* Crash reports. WIIUUPDATE_CrashInit hooks the CPU exceptions (DSI, ISI, alignment, program, floating point): the
+ * hook saves a small record on the SD card (registers and call-stack addresses, no files or names), then lets the
+ * OS show its own error. `path` is where the record goes (NULL: crash.bin next to the app). Nothing is sent from the
+ * crash. At the next start ask the user; only a yes sends it to the Sentry project of `dsn`
+ * (https://KEY@HOST/PROJECT, a send-only key).
+ *
+ *     WIIUUPDATE_CrashInit("MyApp", APP_VERSION, CRASH_DSN, NULL);
+ *
+ * Apps that draw WIIUUPDATE_Popup need nothing more: it asks first (A sends, B drops the record), sends on a thread
+ * of its own and shows the result. Console apps (libwhb's log console) call WIIUUPDATE_CrashConsole(buttons) once;
+ * apps with their own screens use CrashPending / CrashSend / CrashDiscard. CrashSend blocks for a few seconds and
+ * returns the HTTP status (2xx: sent), 0 when there was no record and -1 with no reply. */
+int WIIUUPDATE_CrashInit(const char *app, const char *version, const char *dsn, const char *path);
+void WIIUUPDATE_CrashStop(void);
+int WIIUUPDATE_CrashPending(void);
+void WIIUUPDATE_CrashDiscard(void);
+int WIIUUPDATE_CrashSend(void);
+int WIIUUPDATE_CrashConsole(uint32_t (*buttons_down)(void));
+
 #ifdef __cplusplus
 }
 #endif

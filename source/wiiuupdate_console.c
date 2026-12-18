@@ -128,3 +128,37 @@ wiiuupdate_state WIIUUPDATE_CheckConsole(const char *owner, const char *repo, co
     WHBLogConsoleDraw();
     return st;
 }
+
+int WIIUUPDATE_CrashConsole(uint32_t (*buttons_down)(void))
+{
+    if (!WIIUUPDATE_CrashPending()) return 0;
+    if (!buttons_down) buttons_down = default_buttons;
+
+    WHBLogPrint("");
+    WHBLogPrint("  This app crashed the last time it ran. Send a crash report to help fix it?");
+    WHBLogPrint("  It has the error, the call stack and your IP address. No files or names.");
+    WHBLogPrint("  A: Send    B: Don't send");
+    unsigned long long start = wiiuupdate_sys_ms();
+    uint32_t pressed = 0;
+    while (elapsed_ms(start) < NOTICE_MS && !wiiuupdate_should_quit()) {
+        frame();
+        if ((pressed = buttons_down() & (VPAD_BUTTON_A | VPAD_BUTTON_B))) break;
+    }
+    if (!(pressed & VPAD_BUTTON_A)) {
+        /* B throws the report away; no answer keeps it for the next start */
+        if (pressed & VPAD_BUTTON_B) WIIUUPDATE_CrashDiscard();
+        return 0;
+    }
+    WHBLogPrint("  Sending...");
+    WHBLogConsoleDraw();
+    int st = WIIUUPDATE_CrashSend();
+    if (st >= 200 && st < 300) {
+        WHBLogPrint("  Sent. Thank you.");
+        WHBLogConsoleDraw();
+        return 1;
+    }
+    WHBLogPrint(st >= 400 && st < 500 && st != 429 ? "  Refused, so it was dropped."
+                                                   : "  Could not send it; you will be asked again next start.");
+    WHBLogConsoleDraw();
+    return 0;
+}

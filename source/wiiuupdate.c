@@ -313,6 +313,16 @@ void WIIUUPDATE_SetQuitCheck(int (*should_quit)(void))
     quit_check = should_quit;
 }
 
+const char *wiiuupdate_app_file(void)
+{
+    if (!app_path[0]) {
+        char sys_path[256];
+        wiiuupdate_sys_app_path(sys_path, sizeof sys_path);
+        WIIUUPDATE_SetAppPath(sys_path);
+    }
+    return app_path;
+}
+
 int wiiuupdate_should_quit(void)
 {
     return quit_check && quit_check();

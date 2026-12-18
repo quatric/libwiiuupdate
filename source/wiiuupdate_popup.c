@@ -9,8 +9,12 @@
 
 static int open;
 
+int (*wiiuupdate_crash_popup)(uint32_t, void *);
+
 int WIIUUPDATE_Popup(uint32_t down, wiiuupdate_popup *p)
 {
+    /* a crash report waiting to be sent is asked about first */
+    if (wiiuupdate_crash_popup && wiiuupdate_crash_popup(down, p)) return WIIUUPDATE_POPUP_OPEN;
     if (WIIUUPDATE_TakeNotice()) open = 1;
     if (!open) return WIIUUPDATE_POPUP_CLOSED;
 

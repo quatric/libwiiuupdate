@@ -9,7 +9,7 @@ LIBSRCS := source/wiiuupdate.c source/wiiuupdate_http.c source/wiiuupdate_versio
 
 all: build/host_test build/host_check
 
-build/host_test: tests/host_test.c source/wiiuupdate_version.c source/wiiuupdate_extract.c tests/host_sys.c $(MZ)/miniz.c
+build/host_test: tests/host_test.c source/wiiuupdate_crash_json.c source/wiiuupdate_version.c source/wiiuupdate_extract.c tests/host_sys.c $(MZ)/miniz.c
 	@mkdir -p build
 	$(CC) $(CFLAGS) -w $^ -o $@
 

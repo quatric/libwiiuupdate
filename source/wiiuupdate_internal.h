@@ -70,4 +70,32 @@ int wiiuupdate_sys_release_file(const char *path);
 /* The SD card's root with a trailing slash: "fs:/vol/external01/". */
 const char *wiiuupdate_sys_sd_root(void);
 
+/* One HTTPS POST (no redirects). Returns the HTTP status, or 0 when there was no reply. */
+int wiiuupdate_http_post(const char *url, const char *content_type, const char *body, size_t len, volatile int *cancel);
+
+/* The app's own file ("fs:/vol/external01/wiiu/apps/MyApp/MyApp.rpx"), or "" when not known. */
+const char *wiiuupdate_app_file(void);
+
+/* Crash reports. A record is what the exception handler saves: fixed size and only plain words. */
+#include <stdint.h>
+#define WIIUUPDATE_CRASH_MAGIC  0x52435557u /* "WUCR" */
+#define WIIUUPDATE_CRASH_FRAMES 24
+typedef struct {
+    uint32_t magic, size;
+    uint32_t exid, pc, lr, msr, cr, ctr, xer, dar, dsisr; /* exid: OSExceptionType */
+    uint32_t gpr[32];
+    uint32_t nframes, frames[WIIUUPDATE_CRASH_FRAMES];
+    char app[32], version[32];
+    uint32_t check; /* of every word before it; a torn write fails it */
+} wiiuupdate_crash_record;
+
+uint32_t wiiuupdate_crash_check(const wiiuupdate_crash_record *r);
+int wiiuupdate_crash_valid(const wiiuupdate_crash_record *r);
+/* The Sentry envelope for a record; its length, or -1 when it does not fit. */
+int wiiuupdate_crash_envelope(const wiiuupdate_crash_record *r, char *out, size_t cap);
+/* The envelope endpoint URL for a DSN (https://KEY@HOST/PROJECT); 0 or -1. */
+int wiiuupdate_crash_url(const char *dsn, char *out, size_t cap);
+/* Set by WIIUUPDATE_CrashInit: asks the popup logic to show the crash prompt first (returns 0 when there is none). */
+extern int (*wiiuupdate_crash_popup)(uint32_t buttons_down, void *popup);
+
 #endif

@@ -174,3 +174,23 @@ MIT, see `vendor/miniz/LICENSE`.
 
 - Email: quatricsoftware@gmail.com
 - Discord: https://discord.gg/GDsUqK498S
+
+## Crash reports
+
+`WIIUUPDATE_CrashInit(app, version, dsn, path)` hooks the CPU exceptions (DSI, ISI, alignment, program, floating
+point). The hook saves a small record on the SD card (`path`, or `crash.bin` next to the app when it is NULL) and lets
+the OS show its error. The record holds the registers, the version and call-stack addresses; no files or names.
+Nothing is sent from the crash. At the next start the app asks the user and only a yes sends it to the Sentry project
+of `dsn`:
+
+- apps that draw `WIIUUPDATE_Popup` need nothing more: it asks first (A sends, B drops the record), sends on a thread of
+  its own and shows what came of it;
+- console apps call `WIIUUPDATE_CrashConsole(buttons)` once;
+- apps with their own screens use `WIIUUPDATE_CrashPending` / `CrashSend` / `CrashDiscard`.
+
+The exception callback only fills the record and resumes the thread in ordinary code on a stack of its own, which
+writes the file (the SD card goes through IPC, which does not work inside the exception) and then calls `OSFatal`.
+
+The sender's IP address reaches Sentry as with any internet request, so turn on "Prevent Storing of IP Addresses" in the
+project's settings. Reports carry addresses only. The envelope builder is covered by the host tests; the exception
+hook itself has not been run on a console or in an emulator yet.
