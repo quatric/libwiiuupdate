@@ -77,12 +77,13 @@ static void recover(void)
         usleep(100000);
 }
 
+static volatile int crash_busy;
+
 #define MAKE_CB(n, type)                                                                                               \
     static BOOL cb_##n(OSContext *ctx)                                                                                 \
     {                                                                                                                  \
-        static volatile int busy;                                                                                      \
-        if (busy) return prev_cb[type] ? prev_cb[type](ctx) : FALSE;                                                   \
-        busy = 1;                                                                                                      \
+        if (crash_busy) return prev_cb[type] ? prev_cb[type](ctx) : FALSE;                                             \
+        crash_busy = 1;                                                                                                \
         fill_record(type, ctx);                                                                                        \
         ctx->srr0 = (uint32_t)recover;                                                                                 \
         ctx->gpr[1] = (uint32_t)(recover_stack + RECOVER_STACK - 32);                                                  \

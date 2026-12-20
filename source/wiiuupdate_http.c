@@ -283,7 +283,7 @@ static int http_get_locked(const char *start_url, const char *accept, wiiuupdate
         long long length = -1;
         location[0] = 0;
         if (req >= URL_MAX || conn_write(c, line, req) < 0 || conn_line(c, line, URL_MAX) < 0 ||
-            strncmp(line, "HTTP/1.", 7) || (status = atoi(line + 9)) < 100) {
+            strncmp(line, "HTTP/1.", 7) || strlen(line) < 12 || (status = atoi(line + 9)) < 100) {
             conn_close(c);
             break;
         }
@@ -358,7 +358,7 @@ out:
     return *cancel ? -1 : result;
 }
 
-int wiiuupdate_http_post(const char *url, const char *content_type, const char *body, size_t len, volatile int *cancel)
+static int http_post_locked(const char *url, const char *content_type, const char *body, size_t len, volatile int *cancel)
 {
     char *line = malloc(URL_MAX);
     conn_t *c = malloc(sizeof *c);
@@ -383,7 +383,7 @@ int wiiuupdate_http_post(const char *url, const char *content_type, const char *
                        "Connection: close\r\n\r\n",
                        path, host, content_type, (unsigned)len);
     if (req < URL_MAX && conn_write(c, line, req) == 0 && conn_write(c, body, len) == 0 &&
-        conn_line(c, line, URL_MAX) >= 0 && !strncmp(line, "HTTP/1.", 7))
+        conn_line(c, line, URL_MAX) >= 0 && !strncmp(line, "HTTP/1.", 7) && strlen(line) >= 12)
         status = atoi(line + 9);
     conn_close(c);
 
@@ -392,4 +392,12 @@ out:
     free(c);
     free(line);
     return *cancel ? 0 : status;
+}
+
+int wiiuupdate_http_post(const char *url, const char *content_type, const char *body, size_t len, volatile int *cancel)
+{
+    pthread_mutex_lock(&http_lock);
+    int r = http_post_locked(url, content_type, body, len, cancel);
+    pthread_mutex_unlock(&http_lock);
+    return r;
 }
