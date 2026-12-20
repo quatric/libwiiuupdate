@@ -358,7 +358,8 @@ out:
     return *cancel ? -1 : result;
 }
 
-static int http_post_locked(const char *url, const char *content_type, const char *body, size_t len, volatile int *cancel)
+static int http_post_locked(const char *url, const char *content_type, const char *body, size_t len,
+                            volatile int *cancel)
 {
     char *line = malloc(URL_MAX);
     conn_t *c = malloc(sizeof *c);
