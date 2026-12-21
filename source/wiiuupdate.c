@@ -116,10 +116,12 @@ static void on_length(void *ctx, long long len)
     ((download_t *)ctx)->total = len;
 }
 
-static void on_extract(void *ctx, unsigned long long done, unsigned long long total)
+static int on_extract(void *ctx, unsigned long long done, unsigned long long total)
 {
     (void)ctx;
     if (total) progress = DOWNLOAD_SHARE + (int)(done * (100 - DOWNLOAD_SHARE) / total);
+    if (wiiuupdate_should_quit()) cancelled = 1; /* HOME: stop at once */
+    return cancelled;
 }
 
 static int is_dir(const char *path)
@@ -198,8 +200,10 @@ static int install(void)
 
     if (is_zip) {
         if (wiiuupdate_extract(tmp, install_dir, exe[0] ? exe : NULL, on_extract, NULL, install_error,
-                               sizeof install_error) < 0)
+                               sizeof install_error) < 0) {
+            if (cancelled) fail("cancelled");
             goto out;
+        }
     } else {
         /* A bare .wuhb or .rpx replaces the running file when it is the same kind. */
         const char *ext = has_ext(asset, ".wuhb") ? ".wuhb" : ".rpx";

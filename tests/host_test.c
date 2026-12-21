@@ -26,6 +26,12 @@ static int file_is(const char *path, const char *want)
     return !strcmp(got, want);
 }
 
+static int stop_at_last_file(void *ctx, unsigned long long done, unsigned long long total)
+{
+    (void)ctx;
+    return done == total;
+}
+
 static void make_zip(const char *zip, const char *const *entries)
 {
     mz_zip_archive zw;
@@ -121,6 +127,15 @@ int main(int argc, char **argv)
     CHECK(stat("build/sd/escape.txt", &st) != 0 && stat("build/escape.txt", &st) != 0);
     CHECK(stat("build/sd/wiiu/apps/MyApp/MyApp.wuhb.wutmp", &st) != 0);
     CHECK(wiiuupdate_extract("build/missing.zip", "build/sd/wiiu/apps/MyApp", NULL, NULL, NULL, err, sizeof err) < 0);
+
+    /* Cancelled while unpacking the last file: nothing is replaced and nothing is left behind. */
+    system("echo old > build/sd/wiiu/apps/MyApp/MyApp.wuhb && rm build/sd/wiiu/apps/MyApp/data/level1.bin");
+    CHECK(wiiuupdate_extract(zip, "build/sd/wiiu/apps/MyApp", "MyApp.wuhb", stop_at_last_file, NULL, err, sizeof err) <
+          0);
+    CHECK(file_is("build/sd/wiiu/apps/MyApp/MyApp.wuhb", "old\n"));
+    CHECK(stat("build/sd/wiiu/apps/MyApp/MyApp.wuhb.wutmp", &st) != 0);
+    CHECK(stat("build/sd/wiiu/apps/MyApp/data/level1.bin", &st) != 0);
+    CHECK(stat("build/sd/wiiu/apps/MyApp/data/level1.bin.wutmp", &st) != 0);
 
     /* A copy that was renamed, or moved out of its folder, is updated under its own name. */
     system("rm -rf build/sd && mkdir -p build/sd/wiiu/apps && echo old > build/sd/wiiu/apps/Mine.wuhb");

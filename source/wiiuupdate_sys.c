@@ -17,33 +17,49 @@
  * 16: below it, the check only runs while the app is idle or waiting for vsync. */
 #define THREAD_PRIORITY 24
 
-static pthread_t last_thread;
-static int have_thread;
-static void *(*thread_fn)(void *);
+/* Two at most: the update's thread and the one sending a crash report. */
+static struct slot {
+    pthread_t thread;
+    void *(*fn)(void *);
+    int used;
+    volatile int done;
+} slots[2];
 
 static void *thread_main(void *arg)
 {
+    struct slot *s = arg;
     OSSetThreadPriority(OSGetCurrentThread(), THREAD_PRIORITY);
-    return thread_fn(arg);
+    s->fn(NULL);
+    s->done = 1;
+    return NULL;
+}
+
+static void slot_join(struct slot *s)
+{
+    if (!s->used) return;
+    pthread_join(s->thread, NULL);
+    s->used = 0;
 }
 
 void wiiuupdate_sys_thread_join(void)
 {
-    if (!have_thread) return;
-    pthread_join(last_thread, NULL);
-    have_thread = 0;
+    for (size_t i = 0; i < sizeof slots / sizeof *slots; i++)
+        slot_join(&slots[i]);
 }
 
 int wiiuupdate_sys_thread(void *(*fn)(void *))
 {
-    wiiuupdate_sys_thread_join(); /* the last thread has set its flag and is returning */
+    /* A free slot, or one whose thread is done, so the caller does not wait for the other one. */
+    struct slot *s = !slots[0].used || slots[0].done ? &slots[0] : &slots[1];
+    slot_join(s);
     pthread_attr_t attr;
     pthread_attr_init(&attr);
     pthread_attr_setstacksize(&attr, STACK_SIZE);
-    thread_fn = fn;
-    int ret = pthread_create(&last_thread, &attr, thread_main, NULL);
+    s->fn = fn;
+    s->done = 0;
+    int ret = pthread_create(&s->thread, &attr, thread_main, s);
     pthread_attr_destroy(&attr);
-    if (ret == 0) have_thread = 1;
+    if (ret == 0) s->used = 1;
     return ret;
 }
 

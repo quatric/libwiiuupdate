@@ -29,9 +29,10 @@ int wiiuupdate_release_asset(const char *json, const char *tag, char *out, size_
  * so a renamed copy is updated in place. Every file is written to a temporary
  * name first and only renamed over the old one once all of them were written,
  * so a failure leaves the installed app untouched. progress gets bytes written
- * so far and the total. Returns 0 on success; err gets a short reason. */
+ * so far and the total, and returns nonzero to give up before anything is
+ * replaced. Returns 0 on success; err gets a short reason. */
 int wiiuupdate_extract(const char *zip_path, const char *app_dir, const char *exe_name,
-                       void (*progress)(void *, unsigned long long, unsigned long long), void *ctx, char *err,
+                       int (*progress)(void *, unsigned long long, unsigned long long), void *ctx, char *err,
                        size_t err_len);
 
 /* The "apps/<Name>" folder name inside a zip, or "" if none. */
